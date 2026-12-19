@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17243a"><meta name="description" content="Tu espacio personal para organizar proyectos, hábitos, agenda y finanzas.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<title>Mi Asistente Personal</title>
+<style>
+:root{--navy:#17243a;--blue:#4169a8;--bg:#f4f6fa;--card:#fff;--ink:#182235;--muted:#69758a;--line:#e6eaf0;--green:#21845b;--red:#bd4b4b;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--navy);color:white;padding:22px 18px 20px;border-radius:0 0 24px 24px}
+header .top{display:flex;justify-content:space-between;align-items:center;color:#b9c7dc;font-size:12px;letter-spacing:.08em}
+h1{font-size:27px;margin:12px 0 4px}header p{margin:0;color:#cbd5e3}
+main{max-width:760px;margin:auto;padding:16px 14px 92px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;color:var(--muted);font-size:11px;padding:6px 8px;display:grid;gap:3px;justify-items:center}nav button b{font-size:19px;font-weight:500}nav button.active{color:var(--blue);font-weight:700}
+.page{display:none}.page.active{display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin:10px 0}
+.stat strong{font-size:27px;display:block}.muted,.hint{color:var(--muted)}.hint{font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.project{display:flex;align-items:center;gap:12px}.ico{width:40px;height:40px;border-radius:13px;background:#edf2fa;display:grid;place-items:center;font-size:20px}
+h2{font-size:19px;margin:18px 2px 8px}h3{font-size:15px;margin:0 0 7px}
+button,.btn{cursor:pointer;border:0;border-radius:12px;padding:11px 14px;background:var(--navy);color:#fff;font-weight:650}
+button.secondary{background:#edf1f7;color:var(--ink)}button.ghost{background:transparent;color:var(--blue);padding:7px}
+input,textarea,select{width:100%;border:1px solid #d9e0ea;border-radius:12px;padding:12px;font:inherit;background:white;color:var(--ink);margin:5px 0 10px}
+textarea{min-height:86px;resize:vertical}label{font-size:13px;font-weight:650;display:block;margin-top:7px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.item{padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.tag{font-size:11px;border-radius:20px;background:#edf2fa;color:#435b7c;padding:4px 8px}
+.progress{height:8px;background:#e9edf3;border-radius:20px;overflow:hidden}.progress span{height:100%;display:block;background:#4b9a76}
+.chatlog{height:260px;overflow:auto;background:#f7f9fc;border-radius:14px;padding:12px}.bubble{max-width:90%;padding:10px 12px;border-radius:14px;margin:7px 0;background:#e9eef6}.bubble.me{margin-left:auto;background:#dce9fb}
+.small{font-size:12px}.danger{color:var(--red)}.empty{color:var(--muted);padding:14px 0;text-align:center}
+@media(min-width:650px){main{padding-top:22px}.grid.three{grid-template-columns:repeat(3,1fr)}}
+</style></head>
+<body>
+<header><div class="top"><span>MI ASISTENTE PERSONAL</span><span id="today"></span></div><h1>Mi día</h1><p>Un solo lugar para organizar tus proyectos y avances.</p></header>
+<main>
+<section id="home" class="page active">
+ <div class="grid">
+  <div class="card stat"><strong id="pendingCount">0</strong><span class="muted">Pendientes</span></div>
+  <div class="card stat"><strong id="doneCount">0</strong><span class="muted">Completados</span></div>
+ </div>
+ <h2>Tu agenda de referencia</h2>
+ <div class="card"><div class="item"><b>06:50</b> · Levantarte y paseo matutino</div><div class="item"><b>19:00</b> · Once y tiempo en pareja</div><div class="item"><b>Después</b> · Paseo de la perrita</div><div class="item"><b>21:30</b> · Gimnasio martes y jueves</div><div class="item"><b>Lunes</b> · Búsqueda laboral</div><div class="item"><b>Miércoles</b> · CV y LinkedIn</div><div class="item"><b>Viernes</b> · Descanso y pareja</div><div class="hint">Horario inicial acordado; puedes ajustarlo desde Agenda.</div></div>
+ <h2>Áreas de tu vida</h2><div class="grid three" id="projectCards"></div>
+ <div class="card"><div class="row"><h3>Registro rápido</h3><span class="tag">Bitácora central</span></div><textarea id="quickText" placeholder="Ej.: Hoy fui al gimnasio, gasté $8.000 y avancé en una postulación..."></textarea><button onclick="quickLog()">Registrar actualización</button><p class="hint">La app guarda el texto en este teléfono y lo clasifica con reglas básicas. No envía datos a ningún servidor.</p></div>
+</section>
+<section id="log" class="page">
+ <h2>Bitácora diaria</h2><div class="card"><label>¿Qué quieres registrar?</label><textarea id="logText" placeholder="Cuéntame qué ocurrió, qué hiciste o qué queda pendiente."></textarea><label>Área</label><select id="logArea"><option value="personal">Proyecto personal</option><option value="gym">Gimnasio</option><option value="work">Trabajo</option><option value="relationship">Relación</option><option value="relax">Relajación</option><option value="finance">Finanzas</option><option value="general">General</option></select><button onclick="addLog()">Guardar en bitácora</button></div><div id="logs" class="card"></div>
+</section>
+<section id="projects" class="page"><h2>Mis proyectos</h2><div id="projectList"></div></section>
+<section id="tasks" class="page"><h2>Tareas y agenda</h2><div class="card"><label>Nueva tarea</label><input id="taskTitle" placeholder="Ej.: Revisar oferta laboral"><label>Área</label><select id="taskArea"><option value="personal">Proyecto personal</option><option value="gym">Gimnasio</option><option value="work">Trabajo</option><option value="relationship">Relación</option><option value="relax">Relajación</option><option value="finance">Finanzas</option></select><label>Fecha (opcional)</label><input id="taskDate" type="date"><button onclick="addTask()">Agregar tarea</button></div><div id="taskList" class="card"></div></section>
+<section id="money" class="page"><h2>Finanzas</h2><div class="grid"><div class="card stat"><strong id="income">$0</strong><span class="muted">Ingresos registrados</span></div><div class="card stat"><strong id="expenses">$0</strong><span class="muted">Gastos registrados</span></div></div><div class="card"><label>Tipo de movimiento</label><select id="moneyType"><option value="expense">Gasto</option><option value="income">Ingreso</option></select><label>Descripción</label><input id="moneyDesc" placeholder="Ej.: Supermercado"><label>Monto en CLP</label><input id="moneyAmount" type="number" min="1" placeholder="15000"><button onclick="addMoney()">Registrar movimiento</button></div><div id="moneyList" class="card"></div></section>
+<section id="assistant" class="page"><h2>Asistente</h2><div class="card"><p class="hint">Asistente local inicial. Puede ordenar registros mediante reglas sencillas; todavía no es un modelo generativo de IA.</p><div class="chatlog" id="chatlog"><div class="bubble">Puedo ayudarte a registrar tareas, gastos y avances. Para consejos o análisis complejos, puedes copiar tu resumen a ChatGPT.</div></div><label>Escribe una actualización o consulta</label><textarea id="chatInput" placeholder="Ej.: Gasté 12.000 en transporte"></textarea><button onclick="sendChat()">Enviar</button></div></section>
+<section id="settings" class="page"><h2>Datos y configuración</h2><div class="card"><h3>Respaldo de información</h3><p class="hint">Tus datos quedan guardados localmente en este navegador. Exporta respaldos regularmente para no perderlos.</p><div class="actions"><button onclick="exportData()">Exportar respaldo</button><button class="secondary" onclick="document.getElementById('importFile').click()">Importar respaldo</button><input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)"></div></div><div class="card"><h3>Instalar en el teléfono</h3><p class="hint">Cuando esta app esté publicada en un sitio HTTPS, abre el enlace en Chrome y selecciona «Instalar aplicación» o «Añadir a pantalla de inicio».</p><button class="secondary" onclick="installInfo()">Ver instrucciones</button></div><div class="card"><h3>Privacidad</h3><p class="hint">Esta versión no tiene cuentas, sincronización en la nube ni conexión de IA. No introduzcas información bancaria sensible ni contraseñas. Los datos permanecen en el almacenamiento del navegador.</p><button class="ghost danger" onclick="clearData()">Borrar todos mis datos</button></div></section>
+</main>
+<nav>
+<button class="active" data-page="home"><b>⌂</b>Inicio</button><button data-page="log"><b>✎</b>Bitácora</button><button data-page="projects"><b>▦</b>Proyectos</button><button data-page="tasks"><b>☷</b>Tareas</button><button data-page="assistant"><b>✧</b>Asistente</button><button data-page="settings"><b>⚙</b>Más</button>
+</nav>
+<script>
+const KEY='miAsistentePersonal.v1';
+const areas={personal:['🎯','Proyecto personal','Hábitos, disciplina y objetivos'],gym:['🏋️','Gimnasio','Rutinas, asistencia y evolución'],work:['💼','Trabajo','Postulaciones, CV y carrera'],relationship:['❤️','Relación','Citas, comunicación y tiempo juntos'],relax:['☕','Relajación','Descanso y ocio'],finance:['💰','Finanzas','Ingresos, gastos y ahorro']};
+let data=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{logs:[],tasks:[],money:[]}}catch(e){return{logs:[],tasks:[],money:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function money(n){return new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n)}
+function dateNow(){return new Date().toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'})}
+document.getElementById('today').textContent=dateNow();
+function areaName(a){return areas[a]?.[1]||'General'}
+function render(){
+ document.getElementById('pendingCount').textContent=data.tasks.filter(t=>!t.done).length;
+ document.getElementById('doneCount').textContent=data.tasks.filter(t=>t.done).length;
+ document.getElementById('projectCards').innerHTML=Object.entries(areas).map(([k,v])=>`<div class="card project"><div class="ico">${v[0]}</div><div><b>${v[1]}</b><div class="hint">${data.logs.filter(x=>x.area===k).length} registros</div></div></div>`).join('');
+ document.getElementById('projectList').innerHTML=Object.entries(areas).map(([k,v])=>`<div class="card"><div class="project"><div class="ico">${v[0]}</div><div><h3>${v[1]}</h3><div class="hint">${v[2]}</div></div></div><div class="hint" style="margin-top:9px">${data.logs.filter(x=>x.area===k).length} registros · ${data.tasks.filter(x=>x.area===k&&!x.done).length} tareas pendientes</div></div>`).join('');
+ document.getElementById('logs').innerHTML=data.logs.length?data.logs.slice().reverse().map(x=>`<div class="item"><div class="row"><b>${areaName(x.area)}</b><span class="hint">${esc(x.date)}</span></div><div>${esc(x.text)}</div></div>`).join(''):'<div class="empty">Todavía no hay registros.</div>';
+ document.getElementById('taskList').innerHTML=data.tasks.length?data.tasks.slice().reverse().map((t,i)=>`<div class="item row"><div><label><input style="width:auto;margin:0 7px 0 0" type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${data.tasks.length-1-i})">${esc(t.title)}</label><div class="hint">${areaName(t.area)} ${t.date?'· '+esc(t.date):''}</div></div><button class="ghost danger" onclick="deleteTask(${data.tasks.length-1-i})">Eliminar</button></div>`).join(''):'<div class="empty">No tienes tareas registradas.</div>';
+ const inc=data.money.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0),out=data.money.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0);
+ document.getElementById('income').textContent=money(inc);document.getElementById('expenses').textContent=money(out);
+ document.getElementById('moneyList').innerHTML=data.money.length?data.money.slice().reverse().map(x=>`<div class="item row"><div><b>${esc(x.desc)}</b><div class="hint">${esc(x.date)} · ${x.type==='income'?'Ingreso':'Gasto'}</div></div><b>${x.type==='income'?'+':'−'}${money(x.amount)}</b></div>`).join(''):'<div class="empty">Sin movimientos registrados.</div>';
+}
+function addLog(text,area){let t=text??document.getElementById('logText').value.trim(),a=area??document.getElementById('logArea').value;if(!t)return;data.logs.push({text:t,area:a,date:dateNow()});document.getElementById('logText').value='';save();show('log')}
+function quickLog(){let t=document.getElementById('quickText').value.trim();if(!t)return;let a=classify(t);data.logs.push({text:t,area:a,date:dateNow()});document.getElementById('quickText').value='';save()}
+function classify(t){t=t.toLowerCase();if(/gym|gimnas|pesas|entren|ejercicio/.test(t))return'gym';if(/gasto|pagu[eé]|compr[eé]|sueldo|ingres|plata|dinero|ahorr/.test(t))return'finance';if(/postul|trabajo|cv|linkedin|oferta laboral|entrevista/.test(t))return'work';if(/pareja|cita|polol|relaci[oó]n/.test(t))return'relationship';if(/descans|serie|anime|pel[ií]cula|relaj/.test(t))return'relax';return'personal'}
+function addTask(){let title=document.getElementById('taskTitle').value.trim();if(!title)return;data.tasks.push({title,area:document.getElementById('taskArea').value,date:document.getElementById('taskDate').value,done:false});document.getElementById('taskTitle').value='';save()}
+function toggleTask(i){data.tasks[i].done=!data.tasks[i].done;save()}
+function deleteTask(i){data.tasks.splice(i,1);save()}
+function addMoney(){let desc=document.getElementById('moneyDesc').value.trim(),amount=Number(document.getElementById('moneyAmount').value);if(!desc||!amount||amount<1)return alert('Ingresa una descripción y un monto válido.');data.money.push({desc,amount,type:document.getElementById('moneyType').value,date:dateNow()});document.getElementById('moneyDesc').value='';document.getElementById('moneyAmount').value='';save()}
+function sendChat(){let t=document.getElementById('chatInput').value.trim();if(!t)return;let box=document.getElementById('chatlog');box.innerHTML+=`<div class="bubble me">${esc(t)}</div>`;let a=classify(t);if(/gast[eé]|compr[eé]|pagu[eé]/i.test(t)){let m=t.match(/[\d.]+/);if(m){let n=Number(m[0].replace(/\./g,''));if(n>0)data.money.push({desc:t,amount:n,type:'expense',date:dateNow()})}}
+ data.logs.push({text:t,area:a,date:dateNow()});save();box.innerHTML+=`<div class="bubble">Registré tu actualización en <b>${areaName(a)}</b>. Esta versión utiliza clasificación básica, no IA generativa. Puedes revisar el registro en Bitácora.</div>`;box.scrollTop=box.scrollHeight;document.getElementById('chatInput').value=''}
+function show(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.page));
+function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-mi-asistente-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.logs)||!Array.isArray(x.tasks)||!Array.isArray(x.money))throw 0;data=x;save();alert('Respaldo importado.')}catch(_){alert('El archivo no es un respaldo válido.')}};r.readAsText(f)}
+function clearData(){if(confirm('¿Seguro que quieres borrar todos los registros de este teléfono?')){data={logs:[],tasks:[],money:[]};save()}}
+function installInfo(){alert('Publica esta carpeta en un hosting HTTPS. Luego abre su dirección en Chrome Android, toca el menú ⋮ y elige Instalar aplicación o Añadir a pantalla de inicio.')}
+render();
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
