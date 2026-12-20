@@ -1,0 +1,759 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17243a">
+<title>Mi Asistente Personal — Pruebas</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --navy:#17243a; --blue:#4169a8; --bg:#f4f6fa;
+  --card:#fff; --ink:#182235; --muted:#69758a;
+  --line:#e6eaf0; --green:#21845b; --red:#bd4b4b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{background:var(--navy);color:white;padding:22px 18px}
+header h1{margin:8px 0 3px;font-size:25px}
+header p{margin:0;color:#cbd5e3}
+main{max-width:760px;margin:auto;padding:15px 14px 40px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+h2{font-size:19px;margin:8px 0 12px}
+h3{font-size:16px;margin:5px 0 10px}
+label{display:block;font-weight:650;font-size:13px;margin-top:10px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #d9e0ea;border-radius:10px;font:inherit;margin:5px 0 9px;background:white}
+textarea{min-height:80px}
+button{border:0;border-radius:10px;padding:11px 15px;background:var(--navy);color:white;font-weight:650;margin:4px 3px 4px 0}
+button.secondary{background:#edf1f7;color:var(--ink)}
+button.danger{background:#bd4b4b}
+nav{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}
+nav button{flex:1;min-width:90px}
+.page{display:none}
+.page.active{display:block}
+.muted,.hint{color:var(--muted)}
+.hint{font-size:12px}
+.item{padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.status{padding:10px;border-radius:10px;background:#edf2fa;margin:10px 0}
+.error{color:var(--red)}
+.success{color:var(--green)}
+.hidden{display:none!important}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hint">VERSIÓN DE PRUEBAS</div>
+  <h1>Mi Asistente Personal</h1>
+  <p>Tu espacio personal de organización y seguimiento.</p>
+</header>
+
+<main>
+  <div id="status" class="status">Iniciando aplicación...</div>
+
+  <section id="auth">
+    <div class="card">
+      <h2>Tu cuenta</h2>
+      <label>Correo electrónico</label>
+      <input id="email" type="email" autocomplete="email" placeholder="tu correo electrónico">
+
+      <label>Contraseña</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="Contraseña">
+
+      <button onclick="signIn()">Iniciar sesión</button>
+      <button class="secondary" onclick="signUp()">Crear cuenta</button>
+      <p class="hint">Al crear una cuenta, Supabase puede enviarte un correo para confirmar tu dirección.</p>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="card">
+      <div class="row">
+        <div>
+          <b>Sesión activa</b>
+          <div id="userEmail" class="hint"></div>
+        </div>
+        <button class="secondary" onclick="signOut()">Cerrar sesión</button>
+      </div>
+    </div>
+
+    <nav>
+      <button onclick="showPage('dashboard')">Inicio</button>
+      <button onclick="showPage('logs')">Bitácora</button>
+      <button onclick="showPage('tasks')">Tareas</button>
+      <button onclick="showPage('money')">Finanzas</button>
+      <button onclick="showPage('routine')">Agenda</button>
+      <button onclick="showPage('security')">Seguridad</button>
+    </nav>
+
+    <section id="dashboard" class="page active">
+      <div class="card">
+        <h2>Mi día</h2>
+        <p>Tu espacio personal está conectado.</p>
+        <div id="summary">Cargando información...</div>
+      </div>
+    </section>
+
+    <section id="logs" class="page">
+      <div class="card">
+        <h2>Bitácora</h2>
+        <label>Registro</label>
+        <textarea id="logText" placeholder="Escribe tu actualización"></textarea>
+        <label>Área</label>
+        <select id="logArea">
+          <option value="personal">Proyecto personal</option>
+          <option value="gym">Gimnasio</option>
+          <option value="work">Trabajo</option>
+          <option value="relationship">Relación</option>
+          <option value="relax">Relajación</option>
+          <option value="finance">Finanzas</option>
+          <option value="general">General</option>
+        </select>
+        <button onclick="addLog()">Guardar registro</button>
+        <div id="logList"></div>
+      </div>
+    </section>
+
+    <section id="tasks" class="page">
+      <div class="card">
+        <h2>Tareas</h2>
+        <label>Nueva tarea</label>
+        <input id="taskTitle" placeholder="Descripción">
+        <label>Área</label>
+        <select id="taskArea">
+          <option value="personal">Proyecto personal</option>
+          <option value="gym">Gimnasio</option>
+          <option value="work">Trabajo</option>
+          <option value="relationship">Relación</option>
+          <option value="relax">Relajación</option>
+          <option value="finance">Finanzas</option>
+        </select>
+        <label>Fecha</label>
+        <input id="taskDate" type="date">
+        <button onclick="addTask()">Agregar tarea</button>
+        <div id="taskList"></div>
+      </div>
+    </section>
+
+    <section id="money" class="page">
+      <div class="card">
+        <h2>Finanzas</h2>
+        <label>Descripción</label>
+        <input id="moneyDesc" placeholder="Descripción del movimiento">
+        <label>Monto en CLP</label>
+        <input id="moneyAmount" type="number" min="1">
+        <label>Tipo</label>
+        <select id="moneyType">
+          <option value="expense">Gasto</option>
+          <option value="income">Ingreso</option>
+        </select>
+        <button onclick="addMoney()">Registrar movimiento</button>
+        <div id="moneyList"></div>
+      </div>
+    </section>
+
+    <section id="routine" class="page">
+      <div class="card">
+        <h2>Mi agenda</h2>
+        <p class="hint">Cada cuenta tendrá su propia agenda editable.</p>
+        <label>Actividad</label>
+        <input id="routineTitle" placeholder="Ej.: Gimnasio">
+        <label>Día</label>
+        <select id="routineDay">
+          <option value="1">Lunes</option>
+          <option value="2">Martes</option>
+          <option value="3">Miércoles</option>
+          <option value="4">Jueves</option>
+          <option value="5">Viernes</option>
+          <option value="6">Sábado</option>
+          <option value="0">Domingo</option>
+        </select>
+        <label>Hora</label>
+        <input id="routineTime" type="time">
+        <button onclick="addRoutine()">Agregar actividad</button>
+        <div id="routineList"></div>
+      </div>
+    </section>
+
+    <section id="security" class="page">
+      <div class="card">
+        <h2>Verificación en dos pasos</h2>
+        <p>Configura una aplicación autenticadora compatible con TOTP.</p>
+        <button onclick="enrollMFA()">Configurar verificación</button>
+        <div id="mfaSetup"></div>
+        <label>Código de verificación</label>
+        <input id="mfaCode" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos">
+        <button onclick="verifyMFA()">Verificar código</button>
+        <div id="mfaStatus"></div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://ukvelsaibiaqxdktjity.supabase.co";
+const SUPABASE_KEY = "sb_publishable_37BToI_t4ADhskvNRtj2Uw_PH-kQbTY";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser = null;
+let enrollmentFactorId = null;
+let loginFactorId = null;
+let mfaMode = null;
+
+const areas = {
+  personal:"Proyecto personal",
+  gym:"Gimnasio",
+  work:"Trabajo",
+  relationship:"Relación",
+  relax:"Relajación",
+  finance:"Finanzas",
+  general:"General"
+};
+
+function status(message,type=""){
+  const el=document.getElementById("status");
+  el.textContent=message;
+  el.className="status "+type;
+}
+
+function esc(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function today(){
+  const d=new Date();
+  const year=d.getFullYear();
+  const month=String(d.getMonth()+1).padStart(2,"0");
+  const day=String(d.getDate()).padStart(2,"0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatDate(value){
+  if(!value)return "";
+  return new Date(value+"T12:00:00").toLocaleDateString("es-CL");
+}
+
+function money(value){
+  return new Intl.NumberFormat("es-CL",{
+    style:"currency",
+    currency:"CLP",
+    maximumFractionDigits:0
+  }).format(Number(value)||0);
+}
+
+async function signUp(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+
+  if(!email||password.length<8){
+    status("Ingresa un correo y una contraseña de al menos 8 caracteres.","error");
+    return;
+  }
+
+  status("Creando cuenta...");
+
+  const {error}=await db.auth.signUp({
+    email,
+    password,
+    options:{
+      emailRedirectTo:location.origin+location.pathname
+    }
+  });
+
+  if(error){
+    status("Error: "+error.message,"error");
+    return;
+  }
+
+  status("Cuenta creada. Revisa tu correo para confirmar la dirección.","success");
+}
+
+async function signIn(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+
+  if(!email||!password){
+    status("Completa correo y contraseña.","error");
+    return;
+  }
+
+  status("Iniciando sesión...");
+
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+
+  if(error){
+    status("No se pudo iniciar sesión: "+error.message,"error");
+    return;
+  }
+
+  currentUser=data.user;
+  await startApp();
+}
+
+async function signOut(){
+  const {error}=await db.auth.signOut();
+
+  if(error){
+    status("No se pudo cerrar sesión: "+error.message,"error");
+    return;
+  }
+
+  currentUser=null;
+  loginFactorId=null;
+  enrollmentFactorId=null;
+  mfaMode=null;
+
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("auth").classList.remove("hidden");
+  status("Sesión cerrada.");
+}
+
+async function startApp(){
+  if(!currentUser)return;
+
+  document.getElementById("auth").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  document.getElementById("userEmail").textContent=currentUser.email||"";
+
+  const {data,error}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+
+  if(error){
+    status("No se pudo comprobar el nivel de seguridad: "+error.message,"error");
+    return;
+  }
+
+  if(data.nextLevel==="aal2" && data.currentLevel!=="aal2"){
+    const {data:factors,error:factorError}=await db.auth.mfa.listFactors();
+
+    if(factorError){
+      status("No se pudieron consultar los factores MFA: "+factorError.message,"error");
+      return;
+    }
+
+    const verified=(factors.totp||[]).find(f=>f.status==="verified");
+
+    if(!verified){
+      status("La cuenta requiere MFA, pero no encontramos un factor verificado.","error");
+      return;
+    }
+
+    loginFactorId=verified.id;
+    mfaMode="login";
+
+    document.querySelector("nav").classList.add("hidden");
+    document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+    document.getElementById("security").classList.add("active");
+
+    document.getElementById("mfaSetup").textContent="Introduce el código de tu aplicación autenticadora para continuar.";
+    document.getElementById("mfaStatus").textContent="Verificación de acceso pendiente.";
+
+    status("Tu cuenta requiere el segundo factor de autenticación.");
+    return;
+  }
+
+  document.querySelector("nav").classList.remove("hidden");
+  document.getElementById("mfaSetup").textContent="";
+  document.getElementById("mfaStatus").textContent="";
+  await loadAll();
+}
+
+async function loadAll(){
+  const results=await Promise.all([
+    loadLogs(),
+    loadTasks(),
+    loadMoney(),
+    loadRoutine()
+  ]);
+
+  if(results.some(result=>result===false)){
+    status("Algunos datos no pudieron cargarse. Revisa los errores.","error");
+    return;
+  }
+
+  renderSummary();
+  status("Datos sincronizados con Supabase.","success");
+}
+
+async function loadLogs(){
+  const {data,error}=await db.from("logs")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    status("Error al cargar bitácora: "+error.message,"error");
+    return false;
+  }
+
+  document.getElementById("logList").innerHTML=data.length?data.map(x=>`
+    <div class="item">
+      <div class="row">
+        <b>${esc(areas[x.area]||"General")}</b>
+        <span class="hint">${esc(formatDate(x.date))}</span>
+      </div>
+      <div>${esc(x.text)}</div>
+    </div>
+  `).join(""):"<p class='muted'>Sin registros.</p>";
+
+  window.logsData=data;
+  return true;
+}
+
+async function addLog(){
+  const text=document.getElementById("logText").value.trim();
+  const area=document.getElementById("logArea").value;
+
+  if(!text)return status("Escribe un registro.","error");
+
+  const {error}=await db.from("logs").insert({
+    user_id:currentUser.id,
+    text,
+    area,
+    date:today()
+  });
+
+  if(error)return status("Error al guardar: "+error.message,"error");
+
+  document.getElementById("logText").value="";
+  await loadLogs();
+  status("Registro guardado.","success");
+}
+
+async function loadTasks(){
+  const {data,error}=await db.from("tasks")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    status("Error al cargar tareas: "+error.message,"error");
+    return false;
+  }
+
+  window.tasksData=data;
+
+  document.getElementById("taskList").innerHTML=data.length?data.map(t=>`
+    <div class="item row">
+      <div>
+        <label>
+          <input type="checkbox" style="width:auto"
+            ${t.done?"checked":""}
+            onchange="toggleTask('${t.id}',this.checked)">
+          ${esc(t.title)}
+        </label>
+        <div class="hint">${esc(areas[t.area]||"General")} · ${esc(formatDate(t.date))}</div>
+      </div>
+      <button class="danger" onclick="deleteTask('${t.id}')">Eliminar</button>
+    </div>
+  `).join(""):"<p class='muted'>Sin tareas.</p>";
+
+  return true;
+}
+
+async function addTask(){
+  const title=document.getElementById("taskTitle").value.trim();
+  const area=document.getElementById("taskArea").value;
+  const date=document.getElementById("taskDate").value||null;
+
+  if(!title)return status("Escribe una tarea.","error");
+
+  const {error}=await db.from("tasks").insert({
+    user_id:currentUser.id,title,area,date,done:false
+  });
+
+  if(error)return status("Error al guardar tarea: "+error.message,"error");
+
+  document.getElementById("taskTitle").value="";
+  document.getElementById("taskDate").value="";
+  await loadTasks();
+  renderSummary();
+  status("Tarea guardada.","success");
+}
+
+async function toggleTask(id,done){
+  const {error}=await db.from("tasks")
+    .update({done})
+    .eq("id",id);
+
+  if(error)return status("Error al actualizar tarea: "+error.message,"error");
+
+  await loadTasks();
+  renderSummary();
+}
+
+async function deleteTask(id){
+  if(!confirm("¿Eliminar esta tarea?"))return;
+
+  const {error}=await db.from("tasks")
+    .delete()
+    .eq("id",id);
+
+  if(error)return status("Error al eliminar: "+error.message,"error");
+
+  await loadTasks();
+  renderSummary();
+}
+
+async function loadMoney(){
+  const {data,error}=await db.from("money")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    status("Error al cargar finanzas: "+error.message,"error");
+    return false;
+  }
+
+  window.moneyData=data;
+
+  document.getElementById("moneyList").innerHTML=data.length?data.map(x=>`
+    <div class="item row">
+      <div>
+        <b>${esc(x.description)}</b>
+        <div class="hint">${esc(formatDate(x.date))} · ${x.type==="income"?"Ingreso":"Gasto"}</div>
+      </div>
+      <b>${x.type==="income"?"+":"−"}${money(x.amount)}</b>
+    </div>
+  `).join(""):"<p class='muted'>Sin movimientos.</p>";
+
+  return true;
+}
+
+async function addMoney(){
+  const description=document.getElementById("moneyDesc").value.trim();
+  const amount=Number(document.getElementById("moneyAmount").value);
+  const type=document.getElementById("moneyType").value;
+
+  if(!description||!Number.isFinite(amount)||amount<=0){
+    return status("Ingresa una descripción y un monto válido.","error");
+  }
+
+  const {error}=await db.from("money").insert({
+    user_id:currentUser.id,
+    description,
+    amount,
+    type,
+    date:today()
+  });
+
+  if(error)return status("Error al guardar movimiento: "+error.message,"error");
+
+  document.getElementById("moneyDesc").value="";
+  document.getElementById("moneyAmount").value="";
+  await loadMoney();
+  renderSummary();
+  status("Movimiento guardado.","success");
+}
+
+async function loadRoutine(){
+  const {data,error}=await db.from("routine_items")
+    .select("*")
+    .order("weekday")
+    .order("sort_order");
+
+  if(error){
+    status("Error al cargar agenda: "+error.message,"error");
+    return false;
+  }
+
+  window.routineData=data;
+
+  const days=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+
+  document.getElementById("routineList").innerHTML=data.length?data.map(x=>`
+    <div class="item row">
+      <div>
+        <b>${esc(days[x.weekday]||"Día")} · ${esc(x.time_label)}</b>
+        <div>${esc(x.title)}</div>
+      </div>
+      <button class="danger" onclick="deleteRoutine('${x.id}')">Eliminar</button>
+    </div>
+  `).join(""):"<p class='muted'>Todavía no tienes actividades.</p>";
+
+  return true;
+}
+
+async function addRoutine(){
+  const title=document.getElementById("routineTitle").value.trim();
+  const weekday=Number(document.getElementById("routineDay").value);
+  const time_label=document.getElementById("routineTime").value;
+
+  if(!title)return status("Escribe una actividad.","error");
+
+  const {error}=await db.from("routine_items").insert({
+    user_id:currentUser.id,
+    weekday,
+    time_label,
+    title,
+    active:true,
+    sort_order:0
+  });
+
+  if(error)return status("Error al guardar agenda: "+error.message,"error");
+
+  document.getElementById("routineTitle").value="";
+  document.getElementById("routineTime").value="";
+  await loadRoutine();
+  status("Actividad guardada.","success");
+}
+
+async function deleteRoutine(id){
+  if(!confirm("¿Eliminar esta actividad?"))return;
+
+  const {error}=await db.from("routine_items")
+    .delete()
+    .eq("id",id);
+
+  if(error)return status("Error al eliminar: "+error.message,"error");
+
+  await loadRoutine();
+}
+
+function renderSummary(){
+  const tasks=window.tasksData||[];
+  const moneyData=window.moneyData||[];
+
+  const pending=tasks.filter(x=>!x.done).length;
+  const done=tasks.filter(x=>x.done).length;
+  const income=moneyData.filter(x=>x.type==="income")
+    .reduce((s,x)=>s+Number(x.amount),0);
+  const expenses=moneyData.filter(x=>x.type==="expense")
+    .reduce((s,x)=>s+Number(x.amount),0);
+
+  document.getElementById("summary").innerHTML=`
+    <p><b>${pending}</b> tareas pendientes · <b>${done}</b> completadas</p>
+    <p>Ingresos: <b>${money(income)}</b></p>
+    <p>Gastos: <b>${money(expenses)}</b></p>
+  `;
+}
+
+function showPage(id){
+  document.querySelectorAll(".page").forEach(x=>{
+    x.classList.toggle("active",x.id===id);
+  });
+}
+
+async function enrollMFA(){
+  if(!currentUser)return status("Inicia sesión primero.","error");
+
+  status("Preparando verificación en dos pasos...");
+
+  const {data,error}=await db.auth.mfa.enroll({
+    factorType:"totp",
+    friendlyName:"Mi Asistente Personal"
+  });
+
+  if(error){
+    status("Error al configurar MFA: "+error.message,"error");
+    return;
+  }
+
+  enrollmentFactorId=data.id;
+  mfaMode="enroll";
+
+  const container=document.getElementById("mfaSetup");
+  container.innerHTML="";
+
+  const title=document.createElement("p");
+  title.textContent="Escanea este código QR con una aplicación autenticadora TOTP.";
+  container.appendChild(title);
+
+  const qr=document.createElement("img");
+  qr.alt="Código QR para configurar autenticación";
+  qr.style.maxWidth="220px";
+  qr.style.width="100%";
+  qr.src=data.totp.qr_code;
+  container.appendChild(qr);
+  
+  const secret=document.createElement("p");
+  secret.textContent="Clave manual: "+data.totp.secret;
+  container.appendChild(secret);
+
+  status("Escanea el QR y escribe el código generado por tu aplicación autenticadora.","success");
+}
+
+async function verifyMFA(){
+  const code=document.getElementById("mfaCode").value.trim();
+
+  if(!/^\d{6}$/.test(code)){
+    return status("Ingresa un código válido de seis dígitos.","error");
+  }
+
+  if(mfaMode==="enroll" && enrollmentFactorId){
+    status("Verificando configuración...");
+
+    const {error}=await db.auth.mfa.challengeAndVerify({
+      factorId:enrollmentFactorId,
+      code
+    });
+
+    if(error){
+      document.getElementById("mfaStatus").textContent="No se pudo verificar el código.";
+      return status("Error de verificación: "+error.message,"error");
+    }
+
+    enrollmentFactorId=null;
+    mfaMode=null;
+    document.getElementById("mfaCode").value="";
+    document.getElementById("mfaSetup").textContent="";
+    document.getElementById("mfaStatus").textContent="Verificación en dos pasos activada.";
+
+    status("MFA configurado correctamente.","success");
+    await startApp();
+    return;
+  }
+
+  if(mfaMode==="login" && loginFactorId){
+    status("Verificando segundo factor...");
+
+    const {error}=await db.auth.mfa.challengeAndVerify({
+      factorId:loginFactorId,
+      code
+    });
+
+    if(error){
+      return status("Código incorrecto o vencido: "+error.message,"error");
+    }
+
+    loginFactorId=null;
+    mfaMode=null;
+    document.getElementById("mfaCode").value="";
+    await startApp();
+    return;
+  }
+
+  status("No hay una verificación pendiente.","error");
+}
+
+async function initialize(){
+  if(!SUPABASE_URL.startsWith("https://") ||
+     SUPABASE_KEY.startsWith("REEMPLAZAR")){
+    status("Falta configurar la URL y la clave pública de Supabase.","error");
+    return;
+  }
+  try{
+    const {data,error}=await db.auth.getSession();
+
+    if(error)throw error;
+
+    if(data.session){
+      currentUser=data.session.user;
+      await startApp();
+    }else{
+      status("Conexión preparada. Inicia sesión o crea tu cuenta.","success");
+    }
+  }catch(error){
+    status("Error al iniciar: "+error.message,"error");
+  }
+}
+
+initialize();
+</script>
+</body>
+</html>
