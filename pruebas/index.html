@@ -566,15 +566,44 @@ async function loadRoutine(){
 
   const days=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
 
-  document.getElementById("routineList").innerHTML=data.length?data.map(x=>`
-    <div class="item row">
-      <div>
-        <b>${esc(days[x.weekday]||"Día")} · ${esc(x.time_label)}</b>
-        <div>${esc(x.title)}</div>
+  document.getElementById("routineList").innerHTML=data.length?data.map(x=>{
+    const isEditing=window.editingRoutineId===x.id;
+
+    if(isEditing){
+      return `
+        <div class="item">
+          <label>Actividad</label>
+          <input id="editRoutineTitle-${x.id}" value="${esc(x.title)}">
+
+          <label>Día</label>
+          <select id="editRoutineDay-${x.id}">
+            ${days.map((day,index)=>`
+              <option value="${index}" ${Number(x.weekday)===index?"selected":""}>${day}</option>
+            `).join("")}
+          </select>
+
+          <label>Hora</label>
+          <input type="time" id="editRoutineTime-${x.id}" value="${esc(x.time_label)}">
+
+          <button onclick="saveRoutineEdit('${x.id}')">Guardar cambios</button>
+          <button class="secondary" onclick="cancelRoutineEdit()">Cancelar</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="item row">
+        <div>
+          <b>${esc(days[x.weekday]||"Día")} · ${esc(x.time_label)}</b>
+          <div>${esc(x.title)}</div>
+        </div>
+        <div>
+          <button class="secondary" onclick="editRoutine('${x.id}')">Editar</button>
+          <button class="danger" onclick="deleteRoutine('${x.id}')">Eliminar</button>
+        </div>
       </div>
-      <button class="danger" onclick="deleteRoutine('${x.id}')">Eliminar</button>
-    </div>
-  `).join(""):"<p class='muted'>Todavía no tienes actividades.</p>";
+    `;
+  }).join(""):"<p class='muted'>Todavía no tienes actividades.</p>";
 
   return true;
 }
@@ -601,6 +630,38 @@ async function addRoutine(){
   document.getElementById("routineTime").value="";
   await loadRoutine();
   status("Actividad guardada.","success");
+}
+
+function editRoutine(id){
+  window.editingRoutineId=id;
+  loadRoutine();
+}
+
+function cancelRoutineEdit(){
+  window.editingRoutineId=null;
+  loadRoutine();
+}
+
+async function saveRoutineEdit(id){
+  const title=document.getElementById("editRoutineTitle-"+id).value.trim();
+  const weekday=Number(document.getElementById("editRoutineDay-"+id).value);
+  const time_label=document.getElementById("editRoutineTime-"+id).value;
+
+  if(!title){
+    return status("La actividad debe tener un nombre.","error");
+  }
+
+  const {error}=await db.from("routine_items")
+    .update({title,weekday,time_label})
+    .eq("id",id);
+
+  if(error){
+    return status("Error al actualizar actividad: "+error.message,"error");
+  }
+
+  window.editingRoutineId=null;
+  await loadRoutine();
+  status("Actividad actualizada correctamente.","success");
 }
 
 async function deleteRoutine(id){
